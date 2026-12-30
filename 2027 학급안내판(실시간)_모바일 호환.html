@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학급 할 일 안내판</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root, body.theme-dark {
+            --bg-main: #111520;
+            --bg-panel: #1e2436;
+            --bg-card: #252b3d;
+            --text-main: #ffffff;
+            --text-sub: #9ca3af;
+            --border-color: #374151;
+            --input-bg: #0d111c;
+        }
+        body.theme-light {
+            --bg-main: #f0f2f5;
+            --bg-panel: #ffffff;
+            --bg-card: #f8f9fa;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+            --border-color: #e5e7eb;
+            --input-bg: #f3f4f6;
+        }
+        body.theme-comfortable {
+            --bg-main: #f5f0e6;
+            --bg-panel: #fcf9f2;
+            --bg-card: #f2ede1;
+            --text-main: #3b2f2f;
+            --text-sub: #7a6a5e;
+            --border-color: #e2d8c9;
+            --input-bg: #eae3d2;
+        }
+        body.theme-pastel {
+            --bg-main: #eaf5ec;
+            --bg-panel: #ffffff;
+            --bg-card: #f2faf3;
+            --text-main: #2d3b32;
+            --text-sub: #637568;
+            --border-color: #d1e2d5;
+            --input-bg: #e2efe5;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-height: 100dvh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        @media (max-height: 860px) {
+            body.h-screen { height: auto !important; min-height: 100dvh; }
+            body > div.h-full { height: auto !important; min-height: 100dvh; }
+            .tablet-panel { height: auto !important; min-height: calc(100dvh - 2rem); }
+        }
+
+        .theme-panel {
+            background-color: var(--bg-panel);
+            border-color: var(--border-color);
+        }
+        .theme-card {
+            background-color: var(--bg-card);
+            border-color: var(--border-color);
+        }
+        .theme-input {
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1); 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100,100,100,0.4); 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100,100,100,0.6); 
+        }
+        .text-shadow {
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        /* =====================================================================
+           📱 모바일 반응형 (2026-12-28 추가) — 이 블록만 새로 넣은 CSS입니다.
+           · 데스크톱(가로 769px 이상 · 높이 521px 이상)에는 아무 영향 없음
+           · HTML 구조와 Firebase 실시간 동기화 스크립트는 한 글자도 바꾸지 않음
+           ===================================================================== */
+
+        /* ---------- 1) 휴대폰 세로(좁은 화면): 3단 → 1단 세로 스택 ---------- */
+        @media (max-width: 768px) and (orientation: portrait) {
+            html { height: auto; }
+            body {
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 100dvh;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+            }
+
+            /* 메인 컨테이너(3패널을 감싼 flex) → 세로 스택 */
+            body > div:first-of-type {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 100% !important;
+                max-width: 640px;
+                margin-left: auto;
+                margin-right: auto;
+                height: auto !important;
+                min-height: 100dvh;
+                padding: 12px !important;
+                gap: 10px !important;
+                box-sizing: border-box;
+            }
+
+            /* 왼쪽 '오늘의 시간표' 패널: 테두리 상자를 풀어(display:contents) 안의 조각을 스택으로 꺼냄
+               → 맨 위: 화면 테마 줄  /  맨 아래: 시간표 제목 + 시간표 카드 */
+            body > div:first-of-type > div:nth-of-type(1) {
+                display: contents !important;
+            }
+            /* (왼쪽 안) 화면 테마 줄 */
+            body > div:first-of-type > div:nth-of-type(1) > div:nth-of-type(2) {
+                order: 1;
+                margin: 0 !important;
+                padding: 0 2px !important;
+                border-top: none !important;
+            }
+            body > div:first-of-type > div:nth-of-type(1) > div:nth-of-type(2) > span {
+                font-size: 0.8rem !important;
+            }
+            #theme-menu-btn {
+                font-size: 0.85rem !important;
+                padding: 6px 10px !important;
+            }
+            /* 테마 목록이 화면 위로 잘리지 않도록 아래로 펼침 */
+            #theme-dropdown {
+                top: 100% !important;
+                bottom: auto !important;
+                left: auto !important;
+                right: 0 !important;
+                margin: 6px 0 0 0 !important;
+            }
+            #theme-dropdown .theme-option { font-size: 0.85rem !important; padding: 9px 12px !important; }
+            /* (왼쪽 안) 시간표 제목 */
+            body > div:first-of-type > div:nth-of-type(1) > h2 {
+                order: 4;
+                margin: 6px 2px -4px !important;
+                font-size: 0.9rem !important;
+            }
+            /* (왼쪽 안) 시간표 6칸 → 2열 카드 그리드 */
+            #schedule-container {
+                order: 5;
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px !important;
+                flex: none !important;
+                overflow: visible !important;
+                padding-right: 0 !important;
+            }
+            #schedule-container > div { gap: 6px !important; padding: 6px 8px !important; min-width: 0; }
+            #schedule-container > div > span { width: 22px !important; height: 22px !important; font-size: 0.8rem !important; border-radius: 6px !important; }
+            #schedule-container > div > input { font-size: 1.15rem !important; line-height: 1.25 !important; min-width: 0; padding: 0 !important; }
+
+            /* 가운데 패널: 맨 윗줄 동기화 배지·초 표시(absolute) + 시계 + 할 일 입력 + 할 일 카드 */
+            body > div:first-of-type > div:nth-of-type(2) {
+                order: 2;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 0 !important;
+                flex: none !important;
+                padding-top: 44px;
+                gap: 10px;
+            }
+            #sync-badge-btn { font-size: 0.78rem !important; padding: 6px 10px !important; }
+            label[for="show-seconds"] { font-size: 0.82rem !important; }
+            /* 시계 블록: scale(1.3) 해제하고 화면 폭에 맞춘 크기로 */
+            body > div:first-of-type > div:nth-of-type(2) > div:nth-of-type(3) {
+                transform: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100%;
+            }
+            #date-display { font-size: 0.85rem !important; margin-bottom: 2px !important; }
+            #clock-display-container { justify-content: center; max-width: 100%; gap: 6px !important; }
+            #ampm-display { font-size: 1.15rem !important; line-height: 1.2; }
+            #time-display { font-size: clamp(2.4rem, 11vw, 3.6rem) !important; letter-spacing: -0.02em; white-space: nowrap; }
+            /* 할 일 입력 줄 (mt-10 제거) */
+            body > div:first-of-type > div:nth-of-type(2) > div:nth-of-type(4) {
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+                padding: 6px 6px 6px 10px !important;
+                gap: 6px !important;
+            }
+            #quick-task-input { font-size: 1rem !important; padding: 6px 4px !important; min-width: 0; width: 100%; }
+            #btn-add-quick { padding: 8px 14px !important; font-size: 0.9rem !important; white-space: nowrap; flex-shrink: 0; }
+            #btn-cancel-edit { padding: 8px 10px !important; font-size: 0.85rem !important; white-space: nowrap; flex-shrink: 0; }
+            /* 할 일 카드: 글자는 위, 수정/지우기 버튼은 아래 오른쪽 */
+            #quick-task-list { flex: none !important; overflow: visible !important; gap: 8px !important; padding: 0 !important; }
+            #quick-task-list > div {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 8px !important;
+                padding: 10px 12px !important;
+                border-left-width: 6px !important;
+            }
+            #quick-task-list > div > span {
+                flex: none;
+                min-width: 0;
+                font-size: 1.45rem !important;
+                line-height: 1.3 !important;
+                letter-spacing: -0.01em !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                white-space: normal;
+                word-break: keep-all;
+                overflow-wrap: anywhere;
+            }
+            #quick-task-list > div > div { justify-content: flex-end; gap: 6px !important; flex-wrap: wrap; }
+            #quick-task-list .btn-edit-quick,
+            #quick-task-list .btn-delete-quick { padding: 7px 14px !important; font-size: 0.9rem !important; white-space: nowrap; }
+
+            /* 오른쪽 Check it 패널 */
+            body > div:first-of-type > div:nth-of-type(3) {
+                order: 3;
+                width: 100% !important;
+                height: auto !important;
+                flex: none !important;
+                padding: 12px !important;
+            }
+            body > div:first-of-type > div:nth-of-type(3) > div:nth-of-type(1) { margin-bottom: 8px !important; }
+            #detailed-task-list { flex: none !important; overflow: visible !important; gap: 10px !important; padding: 0 !important; }
+            #detailed-task-list > div { padding: 12px !important; gap: 8px !important; }
+            /* 카드 첫 줄: 제목 뱃지 + 수정/삭제 (한 줄에 안 맞으면 다음 줄로 줄바꿈) */
+            #detailed-task-list > div > div:nth-of-type(1) { flex-wrap: wrap; gap: 6px 8px !important; }
+            #detailed-task-list > div > div:nth-of-type(1) > div:nth-of-type(1) {
+                min-width: 0;
+                max-width: 100%;
+                font-size: 1.25rem !important;
+                line-height: 1.35 !important;
+                white-space: normal;
+                word-break: keep-all;
+                overflow-wrap: anywhere;
+            }
+            #detailed-task-list > div > div:nth-of-type(1) > div:nth-of-type(2) { flex-shrink: 0; gap: 6px !important; }
+            #detailed-task-list .btn-edit-detailed,
+            #detailed-task-list .btn-delete-detailed { padding: 6px 9px !important; font-size: 0.8rem !important; white-space: nowrap; }
+            #detailed-task-list > div > div:nth-of-type(2) { margin-top: 0 !important; padding-top: 6px !important; }
+            #detailed-task-list > div > div:nth-of-type(2) > div:nth-of-type(1) { margin-bottom: 4px !important; }
+            #detailed-task-list > div > div:nth-of-type(2) > div:nth-of-type(2) { gap: 4px !important; }
+            .btn-toggle-student { font-size: 0.9rem !important; padding: 5px 10px !important; }
+
+            /* 모달: 화면 폭에 맞춤 */
+            #task-modal > div { width: calc(100vw - 24px) !important; max-width: 94vw; max-height: 92dvh; overflow-y: auto; padding: 16px !important; gap: 14px !important; }
+            #sync-modal > div { padding: 16px !important; }
+        }
+
+        /* ---------- 2) 휴대폰 가로(높이가 낮은 가로 화면): 3단 비율 유지 + 전체 축소 ---------- */
+        @media (orientation: landscape) and (max-height: 520px) and (max-width: 1024px) {
+            html { height: auto; }
+            body { height: auto !important; min-height: 100dvh; overflow-y: auto !important; overflow-x: hidden !important; }
+            body > div:first-of-type { height: auto !important; min-height: 100dvh; padding: 8px !important; gap: 8px !important; align-items: stretch !important; }
+            /* 3단 비율은 그대로, min-width:0 으로 각 열이 줄어들 수 있게 */
+            body > div:first-of-type > div:nth-of-type(1),
+            body > div:first-of-type > div:nth-of-type(2),
+            body > div:first-of-type > div:nth-of-type(3) { min-width: 0 !important; min-height: calc(100dvh - 16px) !important; height: auto !important; }
+
+            /* 왼쪽: 시간표 */
+            body > div:first-of-type > div:nth-of-type(1) { padding: 6px !important; }
+            body > div:first-of-type > div:nth-of-type(1) > h2 { font-size: 0.68rem !important; margin-bottom: 4px !important; gap: 4px !important; }
+            #schedule-container { gap: 4px !important; padding-right: 0 !important; }
+            #schedule-container > div { gap: 4px !important; padding: 3px 5px !important; min-width: 0; border-radius: 8px !important; }
+            #schedule-container > div > span { width: 18px !important; height: 18px !important; font-size: 0.66rem !important; border-radius: 5px !important; }
+            #schedule-container > div > input { font-size: clamp(0.85rem, 2vw, 1.15rem) !important; line-height: 1.2 !important; min-width: 0; padding: 0 !important; }
+            body > div:first-of-type > div:nth-of-type(1) > div:nth-of-type(2) { margin-top: 4px !important; padding-top: 4px !important; }
+            body > div:first-of-type > div:nth-of-type(1) > div:nth-of-type(2) > span { font-size: 0.62rem !important; }
+            #theme-menu-btn { font-size: 0.62rem !important; padding: 3px 6px !important; }
+            #theme-dropdown .theme-option { font-size: 0.7rem !important; padding: 6px 10px !important; }
+
+            /* 가운데: 배지 + 시계 + 할 일 */
+            #sync-badge-btn { font-size: 0.68rem !important; padding: 4px 8px !important; }
+            label[for="show-seconds"] { font-size: 0.72rem !important; }
+            body > div:first-of-type > div:nth-of-type(2) > div:nth-of-type(3) { transform: none !important; margin: 0 !important; padding: 26px 0 0 0 !important; width: 100%; }
+            #date-display { font-size: 0.72rem !important; margin-bottom: 1px !important; }
+            #clock-display-container { justify-content: center; max-width: 100%; gap: 6px !important; }
+            #ampm-display { font-size: 1rem !important; line-height: 1.2; }
+            #time-display { font-size: clamp(1.6rem, 6vw, 2.5rem) !important; letter-spacing: -0.02em; white-space: nowrap; }
+            body > div:first-of-type > div:nth-of-type(2) > div:nth-of-type(4) { margin-top: 0 !important; margin-bottom: 6px !important; padding: 4px 6px !important; gap: 6px !important; }
+            #quick-task-input { font-size: 0.9rem !important; padding: 4px 6px !important; min-width: 0; }
+            #btn-add-quick { padding: 5px 12px !important; font-size: 0.8rem !important; white-space: nowrap; flex-shrink: 0; }
+            #btn-cancel-edit { padding: 5px 8px !important; font-size: 0.75rem !important; white-space: nowrap; flex-shrink: 0; }
+            #quick-task-list { gap: 6px !important; padding-right: 2px !important; padding-bottom: 4px !important; min-height: 0; }
+            #quick-task-list > div { padding: 6px 8px !important; gap: 6px !important; border-left-width: 5px !important; border-radius: 10px !important; }
+            #quick-task-list > div > span {
+                flex: 1 1 auto;
+                min-width: 0;
+                font-size: clamp(1rem, 2.6vw, 1.4rem) !important;
+                line-height: 1.25 !important;
+                letter-spacing: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                white-space: normal;
+                word-break: keep-all;
+                overflow-wrap: anywhere;
+            }
+            #quick-task-list > div > div { gap: 4px !important; }
+            #quick-task-list .btn-edit-quick,
+            #quick-task-list .btn-delete-quick { padding: 4px 8px !important; font-size: 0.7rem !important; white-space: nowrap; }
+
+            /* 오른쪽: Check it */
+            body > div:first-of-type > div:nth-of-type(3) { padding: 6px !important; }
+            body > div:first-of-type > div:nth-of-type(3) > div:nth-of-type(1) { margin-bottom: 5px !important; }
+            body > div:first-of-type > div:nth-of-type(3) > div:nth-of-type(1) h2 { font-size: 0.95rem !important; }
+            #task-count-badge { font-size: 0.55rem !important; padding: 1px 5px !important; }
+            #btn-open-modal { font-size: 0.62rem !important; padding: 3px 7px !important; gap: 3px !important; }
+            #detailed-task-list { gap: 6px !important; padding: 0 !important; }
+            #detailed-task-list > div { padding: 6px !important; gap: 5px !important; border-radius: 10px !important; }
+            #detailed-task-list > div > div:nth-of-type(1) { flex-wrap: wrap; gap: 4px !important; }
+            #detailed-task-list > div > div:nth-of-type(1) > div:nth-of-type(1) {
+                min-width: 0;
+                max-width: 100%;
+                font-size: clamp(0.8rem, 2vw, 1rem) !important;
+                line-height: 1.3 !important;
+                padding: 2px 6px !important;
+                white-space: normal;
+                word-break: keep-all;
+                overflow-wrap: anywhere;
+            }
+            #detailed-task-list > div > div:nth-of-type(1) > div:nth-of-type(2) { gap: 3px !important; flex-shrink: 0; }
+            #detailed-task-list .btn-edit-detailed,
+            #detailed-task-list .btn-delete-detailed { padding: 2px 5px !important; font-size: 0.62rem !important; gap: 2px !important; white-space: nowrap; }
+            #detailed-task-list > div > div:nth-of-type(2) { margin-top: 0 !important; padding-top: 4px !important; }
+            #detailed-task-list > div > div:nth-of-type(2) > div:nth-of-type(1) { margin-bottom: 3px !important; }
+            #detailed-task-list > div > div:nth-of-type(2) > div:nth-of-type(1) span { font-size: 0.62rem !important; }
+            #detailed-task-list > div > div:nth-of-type(2) > div:nth-of-type(2) { gap: 3px !important; }
+            .btn-toggle-student { font-size: 0.68rem !important; padding: 2px 6px !important; gap: 3px !important; }
+
+            /* 모달 */
+            #task-modal > div { width: calc(100vw - 24px) !important; max-width: 94vw; max-height: 92dvh; overflow-y: auto; padding: 16px !important; gap: 12px !important; }
+            #sync-modal > div { padding: 14px !important; gap: 10px !important; }
+        }
+
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans theme-dark">
+
+    <div class="flex-1 w-full h-full flex p-4 gap-4 box-border">
+        
+        <!-- ==================== LEFT PART: SCHEDULE PANEL (w-[17%]) ==================== -->
+        <div class="w-[17%] flex flex-col theme-panel rounded-2xl p-3 shadow-lg border h-full tablet-panel">
+            <h2 class="text-xs font-bold mb-2.5 flex items-center gap-1.5" style="color: var(--text-main);">
+                <i class="fas fa-chalkboard text-blue-400"></i> 오늘의 시간표
+            </h2>
+            <div id="schedule-container" class="flex-1 flex flex-col gap-2 overflow-y-auto pr-1">
+                <!-- Schedule Inputs rendered via JS -->
+            </div>
+            
+            <!-- Theme Selector at Bottom-Left -->
+            <div class="mt-2 pt-2 border-t border-gray-600/30 flex items-center justify-between relative">
+                <span class="text-[11px]" style="color: var(--text-sub);">화면 테마</span>
+                <div class="relative">
+                    <button id="theme-menu-btn" class="theme-input hover:opacity-80 text-[11px] px-2 py-1 rounded-lg flex items-center gap-1.5 transition-colors border font-medium">
+                        <i class="fas fa-palette text-blue-400"></i> <span id="current-theme-name">다크 모드</span>
+                    </button>
+                    <!-- Dropdown Menu -->
+                    <div id="theme-dropdown" class="hidden absolute bottom-full left-0 mb-2 w-36 theme-panel border rounded-xl shadow-2xl overflow-hidden z-50 flex flex-col py-1">
+                        <button data-theme="dark" class="theme-option text-left px-3 py-2 text-xs hover:bg-blue-500/20 transition-colors flex items-center gap-2"><i class="fas fa-moon text-indigo-400"></i> 다크 모드</button>
+                        <button data-theme="light" class="theme-option text-left px-3 py-2 text-xs hover:bg-blue-500/20 transition-colors flex items-center gap-2"><i class="fas fa-sun text-amber-400"></i> 라이트 모드</button>
+                        <button data-theme="comfortable" class="theme-option text-left px-3 py-2 text-xs hover:bg-blue-500/20 transition-colors flex items-center gap-2"><i class="fas fa-leaf text-amber-700"></i> 편안한 모드</button>
+                        <button data-theme="pastel" class="theme-option text-left px-3 py-2 text-xs hover:bg-blue-500/20 transition-colors flex items-center gap-2"><i class="fas fa-feather text-pink-400"></i> 파스텔 모드</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== CENTER PART: CLOCK & QUICK TASKS ==================== -->
+        <div class="w-[61%] flex flex-col h-full relative tablet-panel">
+            <!-- Top Bar: Sync Badge (left) & Seconds Checkbox (right) -->
+            <div class="absolute top-0 left-0 z-10">
+                <button id="sync-badge-btn" class="theme-input hover:opacity-80 text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors border font-bold shadow-sm" title="실시간 동기화 설정 열기">
+                    <span id="sync-badge-dot" class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:#9ca3af;"></span>
+                    <span id="sync-badge-label">로컬 모드</span>
+                    <i class="fas fa-gear text-[11px] opacity-70"></i>
+                </button>
+            </div>
+            <div class="absolute top-0 right-0 flex items-center gap-2 z-10" style="color: var(--text-sub);">
+                <input type="checkbox" id="show-seconds" class="w-4 h-4 cursor-pointer accent-blue-500" checked>
+                <label for="show-seconds" class="cursor-pointer text-sm">초 단위 표시하기</label>
+            </div>
+
+            <!-- Clock Display -->
+            <div class="flex flex-col items-center justify-center pt-2 pb-1 scale-[1.3] origin-top my-2">
+                <div id="date-display" class="text-sm mb-0.5 font-medium" style="color: var(--text-sub);"></div>
+                <div id="clock-display-container" class="flex items-baseline gap-2">
+                    <span id="ampm-display" class="text-3xl font-bold text-blue-500"></span>
+                    <div id="time-display" class="text-[5.5rem] leading-none font-bold tracking-tight text-shadow flex items-baseline"></div>
+                </div>
+            </div>
+
+            <!-- Quick Task Input -->
+            <div class="theme-panel border rounded-xl p-2 flex items-center gap-3 shadow-md mb-3 transition-colors mt-10">
+                <input type="text" id="quick-task-input" class="flex-1 bg-transparent border-none outline-none px-3 py-2 text-lg placeholder-gray-400" placeholder="오늘 할 일을 입력하세요" autocomplete="off" style="color: var(--text-main);">
+                <button id="btn-cancel-edit" class="hidden bg-gray-500/70 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition-colors text-sm">취소</button>
+                <button id="btn-add-quick" class="bg-blue-500/80 hover:bg-blue-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">등록</button>
+            </div>
+
+            <!-- Quick Task List -->
+            <div id="quick-task-list" class="flex-1 flex flex-col gap-3 overflow-y-auto pr-2 pb-6">
+                <!-- Quick Tasks rendered via JS -->
+            </div>
+        </div>
+
+        <!-- ==================== RIGHT PART: CHECK IT PANEL ==================== -->
+        <div class="w-[24%] flex flex-col theme-panel rounded-2xl p-3 shadow-lg border h-full">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-baseline gap-1.5">
+                    <h2 class="text-xl font-black italic tracking-wide" style="color: var(--text-main);">Check it</h2>
+                    <span id="task-count-badge" class="bg-indigo-900/80 text-indigo-200 text-[10px] px-2 py-0.5 rounded-full border border-indigo-700">0개</span>
+                </div>
+                <button id="btn-open-modal" class="bg-emerald-500/80 hover:bg-emerald-500 text-white text-xs font-bold py-1.5 px-2.5 rounded-full flex items-center gap-1 transition-transform hover:scale-105 shadow-lg">
+                    <i class="fas fa-plus"></i> 추가
+                </button>
+            </div>
+
+            <!-- Detailed Task List -->
+            <div id="detailed-task-list" class="flex-1 flex flex-col gap-3 overflow-y-auto pr-2 pb-4">
+                <!-- Detailed Tasks rendered via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Detailed Task -->
+    <div id="task-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="theme-panel border rounded-2xl p-6 w-[32rem] shadow-2xl flex flex-col gap-5">
+            <div class="flex justify-between items-center mb-1">
+                <h3 id="modal-title" class="text-2xl font-black text-indigo-400">할 일 작성</h3>
+                <button id="btn-close-x" class="hover:opacity-80 transition-colors" style="color: var(--text-sub);">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <input type="hidden" id="modal-task-id" value="">
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-bold" style="color: var(--text-sub);">할 일 제목</label>
+                <input type="text" id="modal-task-title" class="w-full theme-input border rounded-xl px-4 py-3 outline-none focus:border-indigo-500 transition-colors" placeholder="예: 시험지 제출 하기">
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-bold" style="color: var(--text-sub);">담당 학생 이름 / 번호 (쉼표로 구분 가능)</label>
+                <textarea id="modal-task-students" rows="3" class="w-full theme-input border rounded-xl px-4 py-3 outline-none focus:border-indigo-500 transition-colors resize-none" placeholder="철수, 영희, 개미"></textarea>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-bold" style="color: var(--text-sub);">카드 테마 색상</label>
+                <div class="grid grid-cols-4 gap-3" id="color-picker">
+                    <button class="color-btn border font-bold py-2 rounded-xl transition-all border-emerald-600 text-emerald-500 hover:bg-emerald-900/30" data-color="emerald">초록</button>
+                    <button class="color-btn border font-bold py-2 rounded-xl transition-all border-orange-600 text-orange-500 hover:bg-orange-900/30" data-color="orange">주황</button>
+                    <button class="color-btn border font-bold py-2 rounded-xl transition-all border-blue-600 text-blue-500 hover:bg-blue-900/30" data-color="blue">파랑</button>
+                    <button class="color-btn border font-bold py-2 rounded-xl transition-all border-purple-600 text-purple-500 hover:bg-purple-900/30" data-color="purple">보라</button>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-4">
+                <button id="btn-close-modal" class="px-5 py-2 bg-gray-500 hover:bg-gray-600 text-white font-bold rounded-xl transition-colors">취소</button>
+                <button id="btn-save-modal" class="px-6 py-2 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-xl transition-colors">저장하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Sync Settings (added: real-time sync) -->
+    <div id="sync-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="theme-panel border rounded-2xl p-6 w-[44rem] max-w-[94vw] max-h-[94vh] overflow-y-auto shadow-2xl flex flex-col gap-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-2xl font-black text-indigo-400"><i class="fas fa-rotate mr-1.5"></i>실시간 동기화 설정</h3>
+                <button id="btn-sync-close-x" class="hover:opacity-80 transition-colors" style="color: var(--text-sub);" aria-label="닫기">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <div class="theme-card border rounded-xl p-3.5 text-base leading-relaxed flex flex-col gap-1" style="color: var(--text-main);">
+                <p>1. Firebase 콘솔 → <b>Realtime Database 만들기</b> → 위치 <b>아시아(싱가포르)</b> → <b>테스트 모드</b>로 시작</p>
+                <p>2. 생성된 <b>Database URL</b>을 아래에 붙여 넣고, 원하시는 <b>비밀 코드</b>를 입력하세요.</p>
+                <p>3. 같은 비밀 코드를 쓴 모든 기기(교실 전자칠판·노트북·태블릿)가 실시간으로 똑같이 바뀝니다.</p>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="sync-db-url" class="text-base font-bold" style="color: var(--text-sub);">Firebase Database URL</label>
+                <input type="text" id="sync-db-url" class="w-full theme-input border rounded-xl px-4 py-3 text-base outline-none focus:border-indigo-500 transition-colors" placeholder="예: https://my-class-default-rtdb.asia-southeast1.firebasedatabase.app" autocomplete="off" spellcheck="false">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="sync-room-code" class="text-base font-bold" style="color: var(--text-sub);">우리 반 비밀 코드 (4자 이상 · 한글/영문/숫자/하이픈)</label>
+                <input type="text" id="sync-room-code" class="w-full theme-input border rounded-xl px-4 py-3 text-base outline-none focus:border-indigo-500 transition-colors" placeholder="예: 53-0421" autocomplete="off" spellcheck="false">
+            </div>
+
+            <div id="sync-msg" class="hidden text-base font-bold rounded-xl px-4 py-2.5 border leading-relaxed"></div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button id="btn-sync-connect" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-base px-5 py-2.5 rounded-xl transition-colors">저장 및 연결</button>
+                <button id="btn-sync-disconnect" class="bg-gray-500/80 hover:bg-gray-500 text-white font-bold text-base px-5 py-2.5 rounded-xl transition-colors">연결 해제(로컬로 전환)</button>
+                <button id="btn-sync-force-upload" class="bg-emerald-600/85 hover:bg-emerald-600 text-white font-bold text-base px-5 py-2.5 rounded-xl transition-colors">현재 상태 강제 업로드(덮어쓰기)</button>
+            </div>
+
+            <div class="border-t pt-3.5 flex flex-col gap-2.5" style="border-color: var(--border-color);">
+                <div class="text-base font-bold" style="color: var(--text-main);">다른 기기에 1초 만에 옮기기</div>
+                <div class="flex flex-wrap gap-2.5">
+                    <button id="btn-sync-copy-link" class="theme-input hover:opacity-80 text-base font-bold px-4 py-2 rounded-xl border transition-colors"><i class="fas fa-link mr-1"></i>설정 포함 링크 복사</button>
+                    <button id="btn-sync-copy-json" class="theme-input hover:opacity-80 text-base font-bold px-4 py-2 rounded-xl border transition-colors"><i class="fas fa-copy mr-1"></i>설정값 한 줄 복사</button>
+                </div>
+                <div class="flex gap-2.5">
+                    <input type="text" id="sync-paste-box" class="flex-1 min-w-0 theme-input border rounded-xl px-4 py-2.5 text-base outline-none focus:border-indigo-500 transition-colors" placeholder='여기에 설정값 한 줄 붙여넣기 → {"db":"...","room":"..."}' autocomplete="off" spellcheck="false">
+                    <button id="btn-sync-apply-json" class="bg-indigo-500/90 hover:bg-indigo-500 text-white font-bold text-base px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap">붙여넣어 적용</button>
+                </div>
+                <p class="text-sm leading-relaxed" style="color: var(--text-sub);">※ ‘설정 포함 링크’는 웹 주소(http/https)로 올려 두었을 때만 다른 기기에서 열립니다. 지금처럼 내 컴퓨터 파일(file://)로 열었을 때는 ‘설정값 한 줄 복사’를 다른 기기에 붙여넣어 주세요.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let appState = {
+            schedule: ["", "", "", "", "", ""],
+            showSeconds: true,
+            quickTasks: [],
+            detailedTasks: [],
+            theme: 'dark'
+        };
+
+        let editingQuickId = null;
+
+        const colorMap = {
+            emerald: { 
+                dark: { bg: 'bg-emerald-500', border: 'border-emerald-500', text: 'text-emerald-400', softBg: 'bg-emerald-950/40', badgeText: 'text-black', chipBorder: 'border-emerald-500', chipText: 'text-emerald-400' },
+                light: { bg: 'bg-emerald-500', border: 'border-emerald-400', text: 'text-emerald-700', softBg: 'bg-emerald-50', badgeText: 'text-white', chipBorder: 'border-emerald-400', chipText: 'text-emerald-900' },
+                comfortable: { bg: 'bg-[#7a5c44]', border: 'border-[#c2b2a3]', text: 'text-[#4a3525]', softBg: 'bg-emerald-50', badgeText: 'text-white', chipBorder: 'border-[#c2b2a3]', chipText: 'text-[#4a3525]' },
+                pastel: { bg: 'bg-emerald-500', border: 'border-emerald-400', text: 'text-emerald-800', softBg: 'bg-emerald-50', badgeText: 'text-white', chipBorder: 'border-emerald-400', chipText: 'text-emerald-900' }
+            },
+            orange: { 
+                dark: { bg: 'bg-orange-500', border: 'border-orange-500', text: 'text-orange-400', softBg: 'bg-orange-950/40', badgeText: 'text-black', chipBorder: 'border-orange-500', chipText: 'text-orange-400' },
+                light: { bg: 'bg-orange-500', border: 'border-orange-400', text: 'text-orange-700', softBg: 'bg-orange-50', badgeText: 'text-white', chipBorder: 'border-orange-400', chipText: 'text-orange-900' },
+                comfortable: { bg: 'bg-[#8c6239]', border: 'border-[#d4b595]', text: 'text-[#593d22]', softBg: 'bg-orange-50', badgeText: 'text-white', chipBorder: 'border-[#d4b595]', chipText: 'text-[#593d22]' },
+                pastel: { bg: 'bg-orange-500', border: 'border-orange-400', text: 'text-orange-800', softBg: 'bg-orange-50', badgeText: 'text-white', chipBorder: 'border-orange-400', chipText: 'text-orange-900' }
+            },
+            blue: { 
+                dark: { bg: 'bg-blue-500', border: 'border-blue-500', text: 'text-blue-400', softBg: 'bg-blue-950/40', badgeText: 'text-white', chipBorder: 'border-blue-500', chipText: 'text-blue-400' },
+                light: { bg: 'bg-blue-500', border: 'border-blue-400', text: 'text-blue-700', softBg: 'bg-blue-50', badgeText: 'text-white', chipBorder: 'border-blue-400', chipText: 'text-blue-900' },
+                comfortable: { bg: 'bg-[#5c7a91]', border: 'border-[#b5cbdc]', text: 'text-[#2e4252]', softBg: 'bg-blue-50', badgeText: 'text-white', chipBorder: 'border-[#b5cbdc]', chipText: 'text-[#2e4252]' },
+                pastel: { bg: 'bg-blue-500', border: 'border-blue-400', text: 'text-blue-800', softBg: 'bg-blue-50', badgeText: 'text-white', chipBorder: 'border-blue-400', chipText: 'text-blue-900' }
+            },
+            purple: { 
+                dark: { bg: 'bg-purple-500', border: 'border-purple-500', text: 'text-purple-400', softBg: 'bg-purple-950/40', badgeText: 'text-white', chipBorder: 'border-purple-500', chipText: 'text-purple-400' },
+                light: { bg: 'bg-purple-500', border: 'border-purple-400', text: 'text-purple-700', softBg: 'bg-purple-50', badgeText: 'text-white', chipBorder: 'border-purple-400', chipText: 'text-purple-900' },
+                comfortable: { bg: 'bg-[#7a5c7a]', border: 'border-[#d4b5d4]', text: 'text-[#442f44]', softBg: 'bg-purple-50', badgeText: 'text-white', chipBorder: 'border-[#d4b5d4]', chipText: 'text-[#442f44]' },
+                pastel: { bg: 'bg-purple-500', border: 'border-purple-400', text: 'text-purple-800', softBg: 'bg-purple-50', badgeText: 'text-white', chipBorder: 'border-purple-400', chipText: 'text-purple-900' }
+            }
+        };
+
+        // Subdued, soft action button styles and warm cafe-latte card backgrounds for quick tasks
+        const lightQuickColors = [
+            { bg: 'bg-white', border: 'border-blue-300', text: 'text-blue-900', editBg: 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300', deleteBg: 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200' },
+            { bg: 'bg-white', border: 'border-emerald-300', text: 'text-emerald-900', editBg: 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300', deleteBg: 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200' },
+            { bg: 'bg-white', border: 'border-amber-300', text: 'text-amber-900', editBg: 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300', deleteBg: 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200' },
+            { bg: 'bg-white', border: 'border-purple-300', text: 'text-purple-900', editBg: 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300', deleteBg: 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200' },
+            { bg: 'bg-white', border: 'border-sky-300', text: 'text-sky-900', editBg: 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300', deleteBg: 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200' }
+        ];
+
+        const pastelQuickColors = [
+            { bg: 'bg-[#ffeef2]', border: 'border-[#f48fb1]', text: 'text-[#880e4f]', editBg: 'bg-white/80 hover:bg-white text-slate-600 border border-pink-200', deleteBg: 'bg-white/80 hover:bg-white text-rose-500 border border-rose-200' },
+            { bg: 'bg-[#e8f8f0]', border: 'border-[#81c784]', text: 'text-[#1b5e20]', editBg: 'bg-white/80 hover:bg-white text-slate-600 border border-emerald-200', deleteBg: 'bg-white/80 hover:bg-white text-rose-500 border border-rose-200' },
+            { bg: 'bg-[#fefbe4]', border: 'border-[#ffee58]', text: 'text-[#f57f17]', editBg: 'bg-white/80 hover:bg-white text-slate-600 border border-amber-200', deleteBg: 'bg-white/80 hover:bg-white text-rose-500 border border-rose-200' },
+            { bg: 'bg-[#f3eff8]', border: 'border-[#b39ddb]', text: 'text-[#4527a0]', editBg: 'bg-white/80 hover:bg-white text-slate-600 border border-purple-200', deleteBg: 'bg-white/80 hover:bg-white text-rose-500 border border-rose-200' },
+            { bg: 'bg-[#eaf4fc]', border: 'border-[#64b5f6]', text: 'text-[#0d47a1]', editBg: 'bg-white/80 hover:bg-white text-slate-600 border border-sky-200', deleteBg: 'bg-white/80 hover:bg-white text-rose-500 border border-rose-200' }
+        ];
+
+        const darkQuickColors = [
+            { bg: 'bg-[#252b3d]', border: 'border-pink-400', text: 'text-pink-300', editBg: 'bg-slate-700/60 hover:bg-slate-600/80 text-slate-300 border border-slate-600/40', deleteBg: 'bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/40' },
+            { bg: 'bg-[#252b3d]', border: 'border-emerald-400', text: 'text-emerald-300', editBg: 'bg-slate-700/60 hover:bg-slate-600/80 text-slate-300 border border-slate-600/40', deleteBg: 'bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/40' },
+            { bg: 'bg-[#252b3d]', border: 'border-amber-400', text: 'text-amber-300', editBg: 'bg-slate-700/60 hover:bg-slate-600/80 text-slate-300 border border-slate-600/40', deleteBg: 'bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/40' },
+            { bg: 'bg-[#252b3d]', border: 'border-purple-400', text: 'text-purple-300', editBg: 'bg-slate-700/60 hover:bg-slate-600/80 text-slate-300 border border-slate-600/40', deleteBg: 'bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/40' },
+            { bg: 'bg-[#252b3d]', border: 'border-sky-400', text: 'text-sky-300', editBg: 'bg-slate-700/60 hover:bg-slate-600/80 text-slate-300 border border-slate-600/40', deleteBg: 'bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/40' }
+        ];
+
+        const comfortableQuickColors = [
+            { bg: 'bg-[#eae3d2]', border: 'border-[#b59f84]', text: 'text-[#4a3525]', editBg: 'bg-[#dcd3c4] hover:bg-[#d0c5b4] text-[#593d22] border border-[#b59f84]/50', deleteBg: 'bg-[#e6d8d0] hover:bg-[#d9ccc4] text-[#8a4b38] border border-[#c4a496]/50' },
+            { bg: 'bg-[#eae3d2]', border: 'border-[#a38365]', text: 'text-[#593d22]', editBg: 'bg-[#dcd3c4] hover:bg-[#d0c5b4] text-[#593d22] border border-[#b59f84]/50', deleteBg: 'bg-[#e6d8d0] hover:bg-[#d9ccc4] text-[#8a4b38] border border-[#c4a496]/50' },
+            { bg: 'bg-[#eae3d2]', border: 'border-[#b08d66]', text: 'text-[#3b2f2f]', editBg: 'bg-[#dcd3c4] hover:bg-[#d0c5b4] text-[#593d22] border border-[#b59f84]/50', deleteBg: 'bg-[#e6d8d0] hover:bg-[#d9ccc4] text-[#8a4b38] border border-[#c4a496]/50' },
+            { bg: 'bg-[#eae3d2]', border: 'border-[#8c6239]', text: 'text-[#4a3525]', editBg: 'bg-[#dcd3c4] hover:bg-[#d0c5b4] text-[#593d22] border border-[#b59f84]/50', deleteBg: 'bg-[#e6d8d0] hover:bg-[#d9ccc4] text-[#8a4b38] border border-[#c4a496]/50' },
+            { bg: 'bg-[#eae3d2]', border: 'border-[#9e7b57]', text: 'text-[#593d22]', editBg: 'bg-[#dcd3c4] hover:bg-[#d0c5b4] text-[#593d22] border border-[#b59f84]/50', deleteBg: 'bg-[#e6d8d0] hover:bg-[#d9ccc4] text-[#8a4b38] border border-[#c4a496]/50' }
+        ];
+
+        const themeNames = {
+            dark: '다크 모드',
+            light: '라이트 모드',
+            comfortable: '편안한 모드',
+            pastel: '파스텔 모드'
+        };
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('classroomDashboardThemeV13');
+                if (saved) {
+                    appState = { ...appState, ...JSON.parse(saved) };
+                }
+                if (appState.theme === 'colorful') appState.theme = 'dark';
+                document.getElementById('show-seconds').checked = appState.showSeconds;
+                applyTheme(appState.theme || 'dark');
+            } catch (e) {
+                console.error("Failed to load state", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('classroomDashboardThemeV13', JSON.stringify(appState));
+            } catch (e) {
+                console.error("Failed to save state", e);
+            }
+            // 실시간 동기화: 원격 상태를 적용하는 중이 아니면 Firebase로도 250ms 디바운스 후 전송
+            if (!isApplyingRemote) scheduleSyncWrite();
+        }
+
+        function applyTheme(themeName) {
+            appState.theme = themeName;
+            document.body.className = `h-screen w-screen flex flex-col font-sans theme-${themeName}`;
+            document.getElementById('current-theme-name').innerText = themeNames[themeName] || '다크 모드';
+            saveState();
+            renderSchedule();
+            renderQuickTasks();
+            renderDetailedTasks();
+            updateClock();
+        }
+
+        function generateId() {
+            return '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        const themeMenuBtn = document.getElementById('theme-menu-btn');
+        const themeDropdown = document.getElementById('theme-dropdown');
+
+        themeMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            themeDropdown.classList.toggle('hidden');
+        });
+
+        window.addEventListener('click', () => {
+            themeDropdown.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.theme-option').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const theme = e.currentTarget.dataset.theme;
+                applyTheme(theme);
+                themeDropdown.classList.add('hidden');
+            });
+        });
+
+        document.getElementById('show-seconds').addEventListener('change', (e) => {
+            appState.showSeconds = e.target.checked;
+            saveState();
+            updateClock();
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const date = now.getDate();
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            const day = days[now.getDay()];
+            document.getElementById('date-display').innerText = `${year}년 ${month}월 ${date}일 ${day}요일`;
+
+            let hours = now.getHours();
+            const ampm = hours >= 12 ? '오후' : '오전';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            
+            const minutesStr = String(now.getMinutes()).padStart(2, '0');
+            const secondsStr = String(now.getSeconds()).padStart(2, '0');
+
+            const isComfortable = appState.theme === 'comfortable';
+            const isLightOrPastel = appState.theme === 'light' || appState.theme === 'pastel';
+
+            if (isComfortable) {
+                document.getElementById('ampm-display').style.color = '#3b2f2f';
+            } else if (isLightOrPastel) {
+                document.getElementById('ampm-display').style.color = 'var(--text-main)';
+            } else {
+                document.getElementById('ampm-display').style.color = '#3b82f6';
+            }
+            document.getElementById('ampm-display').innerText = ampm;
+            
+            const timeContainer = document.getElementById('time-display');
+            const minTens = minutesStr.slice(0, 1);
+            const minOnes = minutesStr.slice(1, 2);
+            const secTens = secondsStr.slice(0, 1);
+            const secOnes = secondsStr.slice(1, 2);
+
+            let mainTimeColorStyle = '';
+            let secColorStyle = '';
+            if (isComfortable) {
+                mainTimeColorStyle = 'color: #3b2f2f;';
+                secColorStyle = 'color: #3b2f2f;';
+            } else if (isLightOrPastel) {
+                mainTimeColorStyle = 'color: var(--text-main);';
+                secColorStyle = 'color: var(--text-main);';
+            } else {
+                mainTimeColorStyle = 'color: #ffffff;';
+                secColorStyle = 'color: #ffffff;';
+            }
+
+            let timeHTML = `<span style="${mainTimeColorStyle}">${hours}</span>:<span style="${mainTimeColorStyle}">${minTens}</span><span class="text-red-500">${minOnes}</span>`;
+
+            if (appState.showSeconds) {
+                timeHTML += `:<span style="${secColorStyle}">${secTens}</span><span style="${secColorStyle}">${secOnes}</span>`;
+            }
+
+            timeContainer.innerHTML = timeHTML;
+        }
+        setInterval(updateClock, 1000);
+
+        function renderSchedule() {
+            const container = document.getElementById('schedule-container');
+            container.innerHTML = '';
+            
+            const isComfortable = appState.theme === 'comfortable';
+            const periodColors = isComfortable ? 
+                ['text-[#5c4033]', 'text-[#6b4423]', 'text-[#704214]', 'text-[#553b15]', 'text-[#4a3525]', 'text-[#614124]'] :
+                ['text-red-500', 'text-orange-500', 'text-yellow-500', 'text-green-500', 'text-blue-500', 'text-purple-500'];
+
+            for (let i = 0; i < 6; i++) {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 theme-card rounded-xl px-2.5 py-2 border shadow-inner';
+                
+                const label = document.createElement('span');
+                label.className = `font-black text-lg w-7 h-7 flex items-center justify-center rounded-lg shrink-0 shadow-sm ${isComfortable ? 'bg-[#dcd3c4] text-[#3b2f2f]' : 'bg-black/40 text-white'}`;
+                label.innerText = `${i + 1}`;
+                
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = appState.schedule[i] || '';
+                input.className = `flex-1 bg-transparent outline-none text-5xl font-black placeholder-gray-500 min-w-0 ${periodColors[i]}`;
+                input.placeholder = '과목';
+                
+                input.addEventListener('input', (e) => {
+                    appState.schedule[i] = e.target.value;
+                    saveState();
+                });
+
+                row.appendChild(label);
+                row.appendChild(input);
+                container.appendChild(row);
+            }
+        }
+
+        function renderQuickTasks() {
+            const list = document.getElementById('quick-task-list');
+            list.innerHTML = '';
+
+            const currentTheme = appState.theme || 'dark';
+            let colorsArray = darkQuickColors;
+            if (currentTheme === 'light') {
+                colorsArray = lightQuickColors;
+            } else if (currentTheme === 'pastel') {
+                colorsArray = pastelQuickColors;
+            } else if (currentTheme === 'comfortable') {
+                colorsArray = comfortableQuickColors;
+            }
+
+            appState.quickTasks.forEach((task, index) => {
+                const item = document.createElement('div');
+                const pColor = colorsArray[index % colorsArray.length];
+                
+                let bgClass = pColor.bg;
+                let borderClass = pColor.border;
+                let textClass = pColor.text;
+                let editBtnClass = pColor.editBg;
+                let deleteBtnClass = pColor.deleteBg;
+
+                item.className = `${bgClass} rounded-xl flex items-center justify-between p-4 border-l-[8px] ${borderClass} shadow-md transition-transform hover:-translate-y-0.5`;
+                item.innerHTML = `
+                    <span class="text-5xl font-black tracking-wide ml-2 py-1 ${textClass}">${task.text}</span>
+                    <div class="flex gap-2 shrink-0">
+                        <button data-id="${task.id}" class="btn-edit-quick ${editBtnClass} px-3.5 py-2 text-sm rounded-lg font-bold transition-colors shadow-sm">수정</button>
+                        <button data-id="${task.id}" class="btn-delete-quick ${deleteBtnClass} px-3.5 py-2 text-sm rounded-lg font-bold transition-colors shadow-sm">지우기</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        const quickInput = document.getElementById('quick-task-input');
+        const btnAddQuick = document.getElementById('btn-add-quick');
+        const btnCancelEdit = document.getElementById('btn-cancel-edit');
+
+        btnAddQuick.addEventListener('click', handleQuickTaskSubmit);
+        quickInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleQuickTaskSubmit();
+        });
+        btnCancelEdit.addEventListener('click', resetQuickEditMode);
+
+        function handleQuickTaskSubmit() {
+            const text = quickInput.value.trim();
+            if (!text) return;
+
+            if (editingQuickId) {
+                const task = appState.quickTasks.find(t => t.id === editingQuickId);
+                if (task) task.text = text;
+                resetQuickEditMode();
+            } else {
+                appState.quickTasks.push({ id: generateId(), text: text });
+                quickInput.value = '';
+            }
+
+            saveState();
+            renderQuickTasks();
+        }
+
+        function startQuickEdit(id) {
+            const task = appState.quickTasks.find(t => t.id === id);
+            if (task) {
+                editingQuickId = id;
+                quickInput.value = task.text;
+                quickInput.focus();
+                btnAddQuick.innerText = '수정 완료';
+                btnCancelEdit.classList.remove('hidden');
+            }
+        }
+
+        function resetQuickEditMode() {
+            editingQuickId = null;
+            quickInput.value = '';
+            btnAddQuick.innerText = '등록';
+            btnCancelEdit.classList.add('hidden');
+        }
+
+        document.getElementById('quick-task-list').addEventListener('click', (e) => {
+            const editBtn = e.target.closest('.btn-edit-quick');
+            const deleteBtn = e.target.closest('.btn-delete-quick');
+            if (editBtn) {
+                startQuickEdit(editBtn.dataset.id);
+            } else if (deleteBtn) {
+                const id = deleteBtn.dataset.id;
+                appState.quickTasks = appState.quickTasks.filter(t => t.id !== id);
+                if (editingQuickId === id) resetQuickEditMode();
+                saveState();
+                renderQuickTasks();
+            }
+        });
+
+        function renderDetailedTasks() {
+            const list = document.getElementById('detailed-task-list');
+            list.innerHTML = '';
+            document.getElementById('task-count-badge').innerText = `${appState.detailedTasks.length}개`;
+
+            const currentTheme = appState.theme || 'dark';
+
+            appState.detailedTasks.forEach(task => {
+                const colorKey = task.color || 'emerald';
+                let tConfig;
+                if (currentTheme === 'light') {
+                    tConfig = colorMap[colorKey].light;
+                } else if (currentTheme === 'comfortable') {
+                    tConfig = colorMap[colorKey].comfortable;
+                } else if (currentTheme === 'pastel') {
+                    tConfig = colorMap[colorKey].pastel;
+                } else {
+                    tConfig = colorMap[colorKey].dark;
+                }
+                
+                let studentsHtml = '';
+                task.students.forEach(student => {
+                    const isDone = student.done;
+                    studentsHtml += `
+                        <div data-task-id="${task.id}" data-student-id="${student.id}" class="btn-toggle-student cursor-pointer flex items-center gap-1.5 border ${tConfig.chipBorder} px-2.5 py-1 rounded-full text-sm font-bold transition-all ${isDone ? 'opacity-40 bg-black/25 grayscale' : tConfig.chipText + ' hover:bg-black/10'}">
+                            <i class="${isDone ? 'fas fa-check text-green-600' : 'fas fa-user'} text-xs"></i> 
+                            <span class="${isDone ? 'line-through text-gray-500' : ''}">${student.name}</span>
+                        </div>
+                    `;
+                });
+
+                const card = document.createElement('div');
+                card.className = `border ${tConfig.border} ${tConfig.softBg} rounded-xl p-3.5 flex flex-col gap-2.5 shadow-md relative overflow-hidden`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="${tConfig.bg} ${tConfig.badgeText} px-3 py-1 rounded-lg font-black text-[1.35rem] shadow-sm inline-block">
+                            ${task.title}
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button data-id="${task.id}" class="btn-edit-detailed bg-slate-700/60 hover:bg-slate-600/80 text-slate-300 border border-slate-600/40 px-2.5 py-1 rounded text-xs flex items-center gap-1 transition-colors font-bold shadow-sm">
+                                <i class="fas fa-pen"></i> 수정
+                            </button>
+                            <button data-id="${task.id}" class="btn-delete-detailed bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/40 px-2.5 py-1 rounded text-xs flex items-center gap-1 transition-colors font-bold shadow-sm">
+                                <i class="fas fa-trash"></i> 삭제
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-1 border-t border-black/10 pt-2">
+                        <div class="flex items-center gap-1.5 mb-1.5">
+                            <i class="fas fa-user-group text-xs" style="color: var(--text-sub);"></i>
+                            <span class="text-xs font-semibold" style="color: var(--text-sub);">담당 학생 (${task.students.length}명)</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${studentsHtml}
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        let selectedColor = 'emerald';
+        const modal = document.getElementById('task-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalInputTitle = document.getElementById('modal-task-title');
+        const modalInputStudents = document.getElementById('modal-task-students');
+        const modalInputId = document.getElementById('modal-task-id');
+        
+        function selectColor(color) {
+            selectedColor = color;
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                const bColor = btn.dataset.color;
+                if (bColor === color) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-indigo-500', 'bg-black/20');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-indigo-500', 'bg-black/20');
+                }
+            });
+        }
+
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectColor(btn.dataset.color);
+            });
+        });
+
+        function openModal(isEdit = false, taskId = null) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            if (isEdit && taskId) {
+                const task = appState.detailedTasks.find(t => t.id === taskId);
+                if (task) {
+                    modalTitle.innerText = '할 일 수정';
+                    modalInputId.value = task.id;
+                    modalInputTitle.value = task.title;
+                    modalInputStudents.value = task.students.map(s => s.name).join(', ');
+                    selectColor(task.color || 'emerald');
+                }
+            } else {
+                modalTitle.innerText = '새 할 일 작성';
+                modalInputId.value = '';
+                modalInputTitle.value = '';
+                modalInputStudents.value = '';
+                selectColor('emerald');
+            }
+            modalInputTitle.focus();
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('btn-open-modal').addEventListener('click', () => openModal(false));
+        document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+        document.getElementById('btn-close-x').addEventListener('click', closeModal);
+
+        document.getElementById('btn-save-modal').addEventListener('click', () => {
+            const title = modalInputTitle.value.trim();
+            const rawStudents = modalInputStudents.value.trim();
+            const taskId = modalInputId.value;
+
+            if (!title) return;
+
+            const studentNames = rawStudents ? rawStudents.split(',').map(s => s.trim()).filter(Boolean) : [];
+            
+            if (taskId) {
+                const task = appState.detailedTasks.find(t => t.id === taskId);
+                if (task) {
+                    task.title = title;
+                    task.color = selectedColor;
+                    
+                    const newStudents = studentNames.map(name => {
+                        const existing = task.students.find(s => s.name === name);
+                        return existing ? existing : { id: generateId(), name: name, done: false };
+                    });
+                    task.students = newStudents;
+                }
+            } else {
+                const newStudents = studentNames.map(name => ({ id: generateId(), name: name, done: false }));
+                appState.detailedTasks.push({
+                    id: generateId(),
+                    title: title,
+                    color: selectedColor,
+                    students: newStudents
+                });
+            }
+
+            saveState();
+            renderDetailedTasks();
+            closeModal();
+        });
+
+        document.getElementById('detailed-task-list').addEventListener('click', (e) => {
+            const toggleChip = e.target.closest('.btn-toggle-student');
+            const editBtn = e.target.closest('.btn-edit-detailed');
+            const deleteBtn = e.target.closest('.btn-delete-detailed');
+
+            if (toggleChip) {
+                const taskId = toggleChip.dataset.taskId;
+                const studentId = toggleChip.dataset.studentId;
+                const task = appState.detailedTasks.find(t => t.id === taskId);
+                if (task) {
+                    const student = task.students.find(s => s.id === studentId);
+                    if (student) {
+                        student.done = !student.done;
+                        saveState();
+                        renderDetailedTasks();
+                    }
+                }
+            } else if (editBtn) {
+                openModal(true, editBtn.dataset.id);
+            } else if (deleteBtn) {
+                appState.detailedTasks = appState.detailedTasks.filter(t => t.id !== deleteBtn.dataset.id);
+                saveState();
+                renderDetailedTasks();
+            }
+        });
+
+        /* =====================================================================
+           실시간 동기화 (Firebase Realtime Database) — 가볍게 추가된 부분
+           · 설정이 없거나 오프라인이면 아무 일도 일어나지 않고 기존처럼 100% 로컬로 동작합니다.
+           ===================================================================== */
+        const SYNC_CONFIG_KEY = 'classroomDashboardSyncConfigV1';
+        const SYNC_SDK_BASE = 'https://www.gstatic.com/firebasejs/10.12.5/';
+        const SYNC_CLIENT_ID = 'c_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        const SYNC_ROOM_SALT = 'classroom-dashboard-v1|';
+
+        let syncConfig = null;          // { db, room }
+        let syncStatus = 'local';       // local | connecting | connected | error
+        let syncStatusDetail = '';
+        let syncSession = 0;
+        let syncAppSeq = 0;
+        let fbApp = null;
+        let fbDb = null;
+        let fbBoardRef = null;
+        let fbInfoRef = null;
+        let syncWriteTimer = null;
+        let syncConnectTimer = null;
+        let syncConnectTimeoutMs = 10000;
+        let syncWriteCount = 0;
+        let lastSentUpdatedAt = 0;
+        let lastAppliedKey = '';
+        let isApplyingRemote = false;
+        let sdkLoadPromise = null;
+
+        /* ---------- SHA-256 (순수 JS: file:// 어디서나 동일하게 동작) ---------- */
+        function sha256Hex(input) {
+            const K = [
+                0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+                0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+                0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+                0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+                0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+                0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+                0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+                0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+            ];
+            const msg = new TextEncoder().encode(String(input));
+            const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+            const l = msg.length;
+            const total = Math.ceil((l + 1 + 8) / 64) * 64;
+            const buf = new Uint8Array(total);
+            buf.set(msg);
+            buf[l] = 0x80;
+            const view = new DataView(buf.buffer);
+            const bitLen = l * 8;
+            view.setUint32(total - 8, Math.floor(bitLen / 0x100000000), false);
+            view.setUint32(total - 4, bitLen >>> 0, false);
+            const w = new Uint32Array(64);
+            const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+            for (let off = 0; off < total; off += 64) {
+                for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+                for (let i = 16; i < 64; i++) {
+                    const x = w[i - 15], y = w[i - 2];
+                    const s0 = rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+                    const s1 = rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10);
+                    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+                }
+                let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+                for (let i = 0; i < 64; i++) {
+                    const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                    const ch = (e & f) ^ (~e & g);
+                    const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+                    const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const t2 = (S0 + maj) >>> 0;
+                    h = g; g = f; f = e; e = (d + t1) >>> 0;
+                    d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+                }
+                H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+                H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+            }
+            return H.map(v => v.toString(16).padStart(8, '0')).join('');
+        }
+        function roomKeyFor(room) {
+            return sha256Hex(SYNC_ROOM_SALT + String(room || '').trim().toLowerCase());
+        }
+
+        /* ---------- 설정값 검증 ---------- */
+        function normalizeDbUrl(url) {
+            const raw = String(url || '').trim().replace(/\/+$/, '');
+            try { const u = new URL(raw); if (u.protocol === 'https:') return u.origin; } catch (e) {}
+            return raw;
+        }
+        function validateDbUrl(url) {
+            const u = normalizeDbUrl(url);
+            if (!u) return 'Firebase Database URL을 입력해 주세요.';
+            let parsed;
+            try { parsed = new URL(u); } catch (e) { return 'Firebase Database URL 형식이 아니에요. https:// 로 시작하는 주소를 붙여 넣어 주세요.'; }
+            if (parsed.protocol !== 'https:') return 'https:// 로 시작하는 Firebase Database URL을 붙여 넣어 주세요.';
+            if (!/\.(firebasedatabase\.app|firebaseio\.com)$/i.test(parsed.hostname)) {
+                return 'Firebase Database URL이 아니에요. 예) https://내프로젝트-default-rtdb.asia-southeast1.firebasedatabase.app';
+            }
+            return '';
+        }
+        function validateRoom(room) {
+            const r = String(room || '').trim();
+            if (!r) return '우리 반 비밀 코드를 입력해 주세요.';
+            if (r.length < 4) return '비밀 코드는 4자 이상이어야 해요. (예: 53-0421)';
+            if (r.length > 40) return '비밀 코드는 40자 이하로 정해 주세요.';
+            if (!/^[가-힣A-Za-z0-9-]+$/.test(r)) return '비밀 코드에는 한글, 영문, 숫자, 하이픈(-)만 쓸 수 있어요.';
+            return '';
+        }
+
+        function loadSyncConfig() {
+            try {
+                const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+                if (raw) {
+                    const c = JSON.parse(raw);
+                    if (c && typeof c.db === 'string' && typeof c.room === 'string') return { db: c.db, room: c.room };
+                }
+            } catch (e) {}
+            return null;
+        }
+        function saveSyncConfig(cfg) {
+            try {
+                if (cfg) localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ db: cfg.db, room: cfg.room }));
+                else localStorage.removeItem(SYNC_CONFIG_KEY);
+            } catch (e) {}
+        }
+        function configLine(cfg) {
+            return JSON.stringify({ db: cfg.db, room: cfg.room });
+        }
+        function parseConfigInput(text) {
+            const raw = String(text || '').trim();
+            if (!raw) return null;
+            const hashIdx = raw.indexOf('#');
+            if (hashIdx >= 0) {
+                try {
+                    const params = new URLSearchParams(raw.slice(hashIdx + 1));
+                    if (params.get('db') && params.get('room')) return { db: params.get('db'), room: params.get('room') };
+                } catch (e) {}
+            }
+            try {
+                const obj = JSON.parse(raw);
+                if (obj && typeof obj === 'object') {
+                    const db = obj.db || obj.databaseURL || obj.database_url || obj.url;
+                    const room = obj.room || obj.roomCode || obj.code || obj.secret;
+                    if (db || room) return { db: db || '', room: room || '' };
+                }
+            } catch (e) {}
+            return null;
+        }
+        function parseHashConfig() {
+            const h = String(location.hash || '').replace(/^#/, '');
+            if (!h) return null;
+            try {
+                const params = new URLSearchParams(h);
+                const db = params.get('db'), room = params.get('room');
+                if (db && room) return { db: db, room: room };
+            } catch (e) {}
+            return null;
+        }
+
+        /* ---------- 상태 배지 ---------- */
+        const SYNC_BADGE = {
+            local: { color: '#9ca3af', label: '로컬 모드' },
+            connecting: { color: '#f59e0b', label: '연결 중...' },
+            connected: { color: '#10b981', label: '실시간 연결됨' },
+            error: { color: '#ef4444', label: '연결 오류' }
+        };
+        function updateSyncBadge() {
+            const info = SYNC_BADGE[syncStatus] || SYNC_BADGE.local;
+            const dot = document.getElementById('sync-badge-dot');
+            const label = document.getElementById('sync-badge-label');
+            const btn = document.getElementById('sync-badge-btn');
+            if (!dot || !label || !btn) return;
+            dot.style.background = info.color;
+            dot.style.boxShadow = syncStatus === 'connected' ? '0 0 0 3px rgba(16,185,129,0.25)' : 'none';
+            label.innerText = info.label;
+            btn.title = syncStatusDetail ? (info.label + ' — ' + syncStatusDetail) : '실시간 동기화 설정 열기';
+        }
+        function showSyncMsg(text, kind) {
+            const el = document.getElementById('sync-msg');
+            if (!el) return;
+            el.classList.remove('hidden');
+            const styles = {
+                error: 'bg-rose-500/15 border-rose-500/60 text-rose-500',
+                ok: 'bg-emerald-500/15 border-emerald-500/60 text-emerald-600',
+                connecting: 'bg-amber-500/15 border-amber-500/60 text-amber-500',
+                info: 'bg-indigo-500/15 border-indigo-500/60 text-indigo-400'
+            };
+            el.className = 'text-base font-bold rounded-xl px-4 py-2.5 border leading-relaxed ' + (styles[kind] || styles.info);
+            el.dataset.kind = kind || 'info';
+            el.innerText = text;
+        }
+        function setSyncStatus(status, detail) {
+            syncStatus = status;
+            syncStatusDetail = detail || '';
+            updateSyncBadge();
+            const msg = document.getElementById('sync-msg');
+            if (msg && msg.dataset.kind === 'connecting') {
+                if (status === 'connected') showSyncMsg('실시간 연결됨! 같은 비밀 코드를 쓴 기기와 자동으로 맞춰져요.', 'ok');
+                else if (status === 'error') showSyncMsg('연결하지 못했어요. ' + (detail || '') + ' (URL과 규칙을 확인해 주세요.)', 'error');
+            }
+        }
+
+        /* ---------- Firebase SDK 불러오기 (연결할 때만, 필요할 때만) ---------- */
+        function loadScriptOnce(src) {
+            return new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.async = true;
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('Firebase SDK를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));
+                document.head.appendChild(s);
+            });
+        }
+        function ensureFirebaseSdk() {
+            if (window.firebase && typeof window.firebase.initializeApp === 'function' && typeof window.firebase.database === 'function') {
+                return Promise.resolve();
+            }
+            if (sdkLoadPromise) return sdkLoadPromise;
+            sdkLoadPromise = loadScriptOnce(SYNC_SDK_BASE + 'firebase-app-compat.js')
+                .then(() => loadScriptOnce(SYNC_SDK_BASE + 'firebase-database-compat.js'))
+                .then(() => {
+                    if (!window.firebase || typeof window.firebase.initializeApp !== 'function' || typeof window.firebase.database !== 'function') {
+                        throw new Error('Firebase SDK를 준비하지 못했어요.');
+                    }
+                })
+                .catch((err) => { sdkLoadPromise = null; throw err; });
+            return sdkLoadPromise;
+        }
+
+        /* ---------- 연결 / 해제 ---------- */
+        function onSyncError(err) {
+            console.warn('실시간 동기화 오류:', err);
+            const detail = (err && (err.message || err.code)) ? (err.message || err.code) : String(err || '알 수 없는 오류');
+            setSyncStatus('error', detail);
+        }
+        function disconnectSync(opts) {
+            opts = opts || {};
+            syncSession++;
+            if (syncWriteTimer) { clearTimeout(syncWriteTimer); syncWriteTimer = null; }
+            if (syncConnectTimer) { clearTimeout(syncConnectTimer); syncConnectTimer = null; }
+            try { if (fbBoardRef && typeof fbBoardRef.off === 'function') fbBoardRef.off(); } catch (e) {}
+            try { if (fbInfoRef && typeof fbInfoRef.off === 'function') fbInfoRef.off(); } catch (e) {}
+            fbBoardRef = null; fbInfoRef = null; fbDb = null;
+            if (fbApp) {
+                const appToDelete = fbApp; fbApp = null;
+                try { const p = appToDelete.delete ? appToDelete.delete() : null; if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) {}
+            }
+            lastAppliedKey = '';
+            lastSentUpdatedAt = 0;
+            if (!opts.keepConfig) { syncConfig = null; saveSyncConfig(null); }
+            if (!opts.silent) setSyncStatus('local');
+        }
+        async function connectSync(cfg) {
+            disconnectSync({ silent: true, keepConfig: true });
+            const mySession = ++syncSession;
+            syncConfig = { db: normalizeDbUrl(cfg.db), room: String(cfg.room).trim() };
+            saveSyncConfig(syncConfig);
+            lastAppliedKey = '';
+            lastSentUpdatedAt = 0;
+            setSyncStatus('connecting');
+            if (syncConnectTimer) { clearTimeout(syncConnectTimer); syncConnectTimer = null; }
+            syncConnectTimer = setTimeout(() => {
+                syncConnectTimer = null;
+                if (mySession === syncSession && syncStatus !== 'connected') {
+                    setSyncStatus('error', '서버에 연결하지 못했어요. Firebase Database URL과 인터넷 연결을 확인해 주세요.');
+                }
+            }, syncConnectTimeoutMs);
+            try {
+                await ensureFirebaseSdk();
+                if (mySession !== syncSession) return;
+                const fb = window.firebase;
+                const newApp = fb.initializeApp({ databaseURL: syncConfig.db }, 'classroom-sync-' + (++syncAppSeq));
+                if (mySession !== syncSession) { try { if (newApp.delete) newApp.delete(); } catch (e) {} return; }
+                fbApp = newApp;
+                fbDb = fb.database(fbApp);
+                fbInfoRef = fbDb.ref('.info/connected');
+                fbInfoRef.on('value', (snap) => {
+                    if (mySession !== syncSession) return;
+                    if (snap && snap.val() === true) {
+                        if (syncConnectTimer) { clearTimeout(syncConnectTimer); syncConnectTimer = null; }
+                        setSyncStatus('connected');
+                    }
+                    else if (syncStatus === 'connected') setSyncStatus('connecting');
+                }, () => {});
+                fbBoardRef = fbDb.ref('boards/' + roomKeyFor(syncConfig.room));
+                fbBoardRef.on('value', (snap) => {
+                    if (mySession !== syncSession) return;
+                    onRemoteValue(snap);
+                }, (err) => {
+                    if (mySession !== syncSession) return;
+                    onSyncError(err);
+                });
+            } catch (err) {
+                if (mySession !== syncSession) return;
+                onSyncError(err);
+            }
+        }
+
+        /* ---------- 주고받기 ---------- */
+        function sanitizeState(raw) {
+            const s = (raw && typeof raw === 'object') ? raw : {};
+            const theme = ['dark', 'light', 'comfortable', 'pastel'].includes(s.theme) ? s.theme : 'dark';
+            const schedule = Array.isArray(s.schedule)
+                ? [0, 1, 2, 3, 4, 5].map(i => (typeof s.schedule[i] === 'string' ? s.schedule[i] : ''))
+                : ["", "", "", "", "", ""];
+            const showSeconds = typeof s.showSeconds === 'boolean' ? s.showSeconds : true;
+            const quickTasks = Array.isArray(s.quickTasks)
+                ? s.quickTasks.filter(t => t && typeof t.text === 'string').map(t => ({ id: String(t.id || generateId()), text: t.text }))
+                : [];
+            const detailedTasks = Array.isArray(s.detailedTasks)
+                ? s.detailedTasks.filter(t => t && typeof t.title === 'string').map(t => ({
+                    id: String(t.id || generateId()),
+                    title: t.title,
+                    color: ['emerald', 'orange', 'blue', 'purple'].includes(t.color) ? t.color : 'emerald',
+                    students: Array.isArray(t.students)
+                        ? t.students.filter(st => st && typeof st.name === 'string').map(st => ({ id: String(st.id || generateId()), name: st.name, done: !!st.done }))
+                        : []
+                }))
+                : [];
+            return { schedule: schedule, showSeconds: showSeconds, quickTasks: quickTasks, detailedTasks: detailedTasks, theme: theme };
+        }
+        function applyRemoteState(remoteState) {
+            const clean = sanitizeState(remoteState);
+            isApplyingRemote = true;
+            try {
+                if (editingQuickId) resetQuickEditMode();
+                appState = clean;
+                document.getElementById('show-seconds').checked = appState.showSeconds;
+                applyTheme(appState.theme); // 내부에서 렌더링 + localStorage 저장 (isApplyingRemote라 Firebase로 재전송하지 않음)
+            } finally {
+                isApplyingRemote = false;
+            }
+        }
+        function onRemoteValue(snapshot) {
+            if (!fbBoardRef) return;
+            const data = (snapshot && typeof snapshot.val === 'function') ? snapshot.val() : null;
+            if (!data || typeof data !== 'object') {
+                // Firebase가 비어 있음 → 이 기기의 현재 상태를 첫 데이터로 올려 둔다
+                pushStateNow();
+                return;
+            }
+            if (data.clientId === SYNC_CLIENT_ID) return; // 내가 보낸 메아리는 무시 (무한 루프 차단)
+            const stampKey = String(data.clientId || '') + ':' + String(data.updatedAt || '');
+            if (stampKey === lastAppliedKey) return;      // 같은 내용 중복 적용 방지
+            if (!data.state || typeof data.state !== 'object') return;
+            lastAppliedKey = stampKey;
+            applyRemoteState(data.state);
+        }
+        function pushStateNow() {
+            if (!fbBoardRef) return;
+            const stamp = Math.max(Date.now(), lastSentUpdatedAt + 1);
+            lastSentUpdatedAt = stamp;
+            const payload = {
+                state: {
+                    schedule: (appState.schedule || []).slice(0, 6).map(v => (typeof v === 'string' ? v : '')),
+                    showSeconds: !!appState.showSeconds,
+                    quickTasks: (appState.quickTasks || []).map(t => ({ id: t.id, text: t.text })),
+                    detailedTasks: (appState.detailedTasks || []).map(t => ({
+                        id: t.id, title: t.title, color: t.color,
+                        students: (t.students || []).map(s => ({ id: s.id, name: s.name, done: !!s.done }))
+                    })),
+                    theme: appState.theme || 'dark'
+                },
+                updatedAt: stamp,
+                clientId: SYNC_CLIENT_ID
+            };
+            syncWriteCount++;
+            try {
+                const p = fbBoardRef.set(payload);
+                if (p && typeof p.catch === 'function') p.catch((err) => onSyncError(err));
+            } catch (err) {
+                onSyncError(err);
+            }
+        }
+        function scheduleSyncWrite() {
+            if (!fbBoardRef) return;
+            if (syncWriteTimer) clearTimeout(syncWriteTimer);
+            syncWriteTimer = setTimeout(() => {
+                syncWriteTimer = null;
+                pushStateNow();
+            }, 250);
+        }
+
+        /* ---------- 설정 모달 ---------- */
+        const syncModal = document.getElementById('sync-modal');
+        function openSyncModal() {
+            if (syncConfig) {
+                document.getElementById('sync-db-url').value = syncConfig.db;
+                document.getElementById('sync-room-code').value = syncConfig.room;
+            }
+            document.getElementById('sync-msg').classList.add('hidden');
+            document.getElementById('sync-msg').dataset.kind = '';
+            if (syncStatus === 'connected' && syncConfig) {
+                showSyncMsg('지금 실시간 연결되어 있어요. (비밀 코드: ' + syncConfig.room + ')', 'ok');
+            } else if (syncStatus === 'error') {
+                showSyncMsg('연결 오류 상태예요: ' + syncStatusDetail, 'error');
+            }
+            syncModal.classList.remove('hidden');
+            syncModal.classList.add('flex');
+        }
+        function closeSyncModal() {
+            syncModal.classList.add('hidden');
+            syncModal.classList.remove('flex');
+        }
+        function copyTextToClipboard(text) {
+            const legacyCopy = () => {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed'; ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.focus(); ta.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    return ok;
+                } catch (e) { return false; }
+            };
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy());
+            }
+            return Promise.resolve(legacyCopy());
+        }
+        function currentInputConfigOrSaved() {
+            if (syncConfig) return syncConfig;
+            const dbRaw = document.getElementById('sync-db-url').value;
+            const roomRaw = document.getElementById('sync-room-code').value;
+            if (validateDbUrl(dbRaw) || validateRoom(roomRaw)) return null;
+            return { db: normalizeDbUrl(dbRaw), room: roomRaw.trim() };
+        }
+        async function handleSyncConnectClick() {
+            const dbInput = document.getElementById('sync-db-url');
+            const roomInput = document.getElementById('sync-room-code');
+            const dbErr = validateDbUrl(dbInput.value);
+            if (dbErr) { showSyncMsg(dbErr, 'error'); dbInput.focus(); return; }
+            const roomErr = validateRoom(roomInput.value);
+            if (roomErr) { showSyncMsg(roomErr, 'error'); roomInput.focus(); return; }
+            const cfg = { db: normalizeDbUrl(dbInput.value), room: roomInput.value.trim() };
+            dbInput.value = cfg.db;
+            roomInput.value = cfg.room;
+            showSyncMsg('연결하는 중이에요...', 'connecting');
+            await connectSync(cfg);
+            if (syncStatus === 'error') showSyncMsg('연결하지 못했어요. ' + syncStatusDetail, 'error');
+        }
+
+        document.getElementById('sync-badge-btn').addEventListener('click', (e) => { e.stopPropagation(); openSyncModal(); });
+        document.getElementById('btn-sync-close-x').addEventListener('click', closeSyncModal);
+        syncModal.addEventListener('click', (e) => { if (e.target === syncModal) closeSyncModal(); });
+        window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !syncModal.classList.contains('hidden')) closeSyncModal(); });
+        document.getElementById('btn-sync-connect').addEventListener('click', handleSyncConnectClick);
+        document.getElementById('sync-room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSyncConnectClick(); });
+        document.getElementById('btn-sync-disconnect').addEventListener('click', () => {
+            disconnectSync();
+            showSyncMsg('연결을 끊고 로컬 모드로 전환했어요. 이 기기의 시간표와 할 일은 그대로 남아 있습니다.', 'info');
+        });
+        document.getElementById('btn-sync-force-upload').addEventListener('click', () => {
+            if (!fbBoardRef) { showSyncMsg('먼저 [저장 및 연결]을 눌러 실시간 연결을 해 주세요.', 'error'); return; }
+            pushStateNow();
+            showSyncMsg('지금 이 기기의 시간표·공지·Check it을 Firebase로 올렸어요. 다른 기기들이 곧 이 내용으로 바뀝니다.', 'ok');
+        });
+        document.getElementById('btn-sync-copy-json').addEventListener('click', async () => {
+            const cfg = currentInputConfigOrSaved();
+            if (!cfg) { showSyncMsg('먼저 URL과 비밀 코드를 입력하고 [저장 및 연결]을 해 주세요.', 'error'); return; }
+            const line = configLine(cfg);
+            document.getElementById('sync-paste-box').value = line;
+            const ok = await copyTextToClipboard(line);
+            showSyncMsg(ok
+                ? '설정값 한 줄을 복사했어요. 다른 기기의 [붙여넣어 적용] 칸에 붙여넣으세요.'
+                : '복사가 안 되면 아래 칸에 있는 설정값을 직접 선택해서 복사해 주세요.', ok ? 'ok' : 'info');
+        });
+        document.getElementById('btn-sync-copy-link').addEventListener('click', async () => {
+            const cfg = currentInputConfigOrSaved();
+            if (!cfg) { showSyncMsg('먼저 URL과 비밀 코드를 입력하고 [저장 및 연결]을 해 주세요.', 'error'); return; }
+            if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+                showSyncMsg('지금은 내 컴퓨터 파일(file://)로 열려 있어 링크를 다른 기기에서 열 수 없어요. 대신 [설정값 한 줄 복사]를 다른 기기에 붙여넣어 주세요.', 'info');
+                return;
+            }
+            const link = location.origin + location.pathname + '#db=' + encodeURIComponent(cfg.db) + '&room=' + encodeURIComponent(cfg.room);
+            const ok = await copyTextToClipboard(link);
+            showSyncMsg(ok
+                ? '설정이 담긴 링크를 복사했어요. 다른 기기에서 이 링크를 열면 자동으로 연결됩니다.'
+                : '링크 복사에 실패했어요. 주소창에 이 주소를 붙여넣어 보세요: ' + link, ok ? 'ok' : 'info');
+        });
+        document.getElementById('btn-sync-apply-json').addEventListener('click', async () => {
+            const box = document.getElementById('sync-paste-box');
+            const parsed = parseConfigInput(box.value);
+            if (!parsed) {
+                showSyncMsg('설정값을 읽지 못했어요. [설정값 한 줄 복사]로 복사한 한 줄({"db":"...","room":"..."})을 붙여넣어 주세요.', 'error');
+                return;
+            }
+            document.getElementById('sync-db-url').value = parsed.db || '';
+            document.getElementById('sync-room-code').value = parsed.room || '';
+            await handleSyncConnectClick();
+        });
+
+        function initSyncOnLoad() {
+            updateSyncBadge();
+            const fromHash = parseHashConfig();
+            const saved = loadSyncConfig();
+            let candidate = null;
+            if (fromHash) {
+                if (!validateDbUrl(fromHash.db) && !validateRoom(fromHash.room)) {
+                    candidate = { db: normalizeDbUrl(fromHash.db), room: String(fromHash.room).trim() };
+                }
+            }
+            if (!candidate && saved) {
+                if (!validateDbUrl(saved.db) && !validateRoom(saved.room)) {
+                    candidate = { db: normalizeDbUrl(saved.db), room: saved.room.trim() };
+                }
+            }
+            if (candidate) connectSync(candidate);
+        }
+
+        // 검증·테스트용 작은 공개 창구
+        window.__classroomSync = {
+            getClientId: () => SYNC_CLIENT_ID,
+            sha256Hex: sha256Hex,
+            roomKeyFor: roomKeyFor,
+            validateDbUrl: validateDbUrl,
+            validateRoom: validateRoom,
+            normalizeDbUrl: normalizeDbUrl,
+            parseConfigInput: parseConfigInput,
+            configLine: configLine,
+            connect: connectSync,
+            disconnect: disconnectSync,
+            ensureSdk: ensureFirebaseSdk,
+            _setConnectTimeoutMs: (ms) => { syncConnectTimeoutMs = ms; },
+            pushNow: pushStateNow,
+            scheduleWrite: scheduleSyncWrite,
+            getStatus: () => syncStatus,
+            getStatusDetail: () => syncStatusDetail,
+            getConfig: () => syncConfig,
+            getWriteCount: () => syncWriteCount,
+            getLastSentUpdatedAt: () => lastSentUpdatedAt,
+            getLastAppliedKey: () => lastAppliedKey,
+            getAppState: () => JSON.parse(JSON.stringify(appState))
+        };
+
+        window.onload = function() {
+            loadState();
+            initSyncOnLoad();
+        };
+    </script>
+</body>
+</html>
